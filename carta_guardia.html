@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Para mi Tamara 🌷</title>
+  <style>
+    :root{
+      --bg1:#fff7fb;
+      --bg2:#f3fbff;
+      --card:#ffffff;
+      --ink:#2b2b2b;
+      --muted:#6b6b6b;
+      --accent:#d65a5a;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      min-height:100vh;
+      font-family: 'Segoe UI', sans-serif;
+      color:var(--ink);
+      background: radial-gradient(circle at top left, #fff0f5, transparent 70%),
+                  radial-gradient(circle at bottom right, #e0f7fa, transparent 70%),
+                  #ffffff;
+      display:flex;
+      justify-content:center;
+      align-items: center; /* Centrado vertical */
+      padding:20px;
+      overflow-x:hidden;
+    }
+
+    .wrap{
+      width:min(600px, 100%);
+      display:flex;
+      flex-direction:column;
+      gap:20px;
+      opacity: 0; /* Oculto al inicio */
+      transition: opacity 2s ease;
+    }
+
+    /* Pantalla de Inicio (Botón Play) */
+    #start-screen {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(255,255,255,0.95);
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .btn-play {
+      background: var(--accent);
+      color: white;
+      border: none;
+      padding: 15px 40px;
+      font-size: 1.2rem;
+      border-radius: 50px;
+      cursor: pointer;
+      box-shadow: 0 10px 20px rgba(214, 90, 90, 0.3);
+      transition: transform 0.2s;
+      margin-top: 20px;
+    }
+    .btn-play:hover { transform: scale(1.05); }
+
+    .card{
+      background:var(--card);
+      border-radius:20px;
+      padding:30px;
+      box-shadow: 0 10px 40px rgba(0,0,0,.05);
+      position: relative;
+      border: 1px solid rgba(0,0,0,0.03);
+    }
+
+    /* Flores discretas */
+    .flower{
+      position:absolute;
+      font-size:30px;
+      opacity:0.3;
+      filter: grayscale(0.2);
+    }
+    .f1{top:15px; left:15px; transform: rotate(-20deg);}
+    .f2{bottom:15px; right:15px; transform: rotate(10deg);}
+
+    h1{
+      font-family: 'Georgia', serif;
+      font-style: italic;
+      color: var(--accent);
+      margin-top: 0;
+      text-align: center;
+      font-size: 1.8rem;
+    }
+
+    .message-area {
+      min-height: 200px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 1.15rem;
+      line-height: 1.6;
+      color: #444;
+      padding: 20px 0;
+    }
+
+    .fade-text {
+      animation: fadeIn 1.5s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .controls {
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+      margin-top: 20px;
+    }
+
+    .btn-nav {
+      background: transparent;
+      border: 1px solid #ddd;
+      padding: 8px 20px;
+      border-radius: 20px;
+      color: #666;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    .btn-nav:hover { background: #f9f9f9; }
+
+  </style>
+</head>
+
+<body>
+
+  <!-- Pantalla Inicial -->
+  <div id="start-screen">
+    <div style="font-size: 3rem; margin-bottom: 10px;">🎧</div>
+    <h2 style="color: #555; font-weight: 300;">Para una mejor experiencia,<br>usa audífonos.</h2>
+    <button class="btn-play" onclick="comenzarExperiencia()">Comenzar</button>
+  </div>
+
+  <div class="wrap" id="main-content">
+    <div class="card">
+      <div class="flower f1">🌷</div>
+      <div class="flower f2">🪷</div>
+
+      <h1>Para mi Tamara</h1>
+      
+      <div class="message-area">
+        <div id="text-display" class="fade-text"></div>
+      </div>
+
+      <div class="controls">
+        <button class="btn-nav" onclick="prevPart()">Anterior</button>
+        <button class="btn-nav" onclick="nextPart()" id="btn-next">Siguiente ❤️</button>
+      </div>
+    </div>
+    
+    <div style="text-align: center; font-size: 0.8rem; color: #aaa;">
+      Tómate tu tiempo. Respira.
+    </div>
+  </div>
+
+<script>
+  // -- LÓGICA DE AUDIO (Sintetizador Suave) --
+  let audioCtx;
+  
+  function initAudio() {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new AudioContext();
+  }
+
+  function playNote(freq, type="sine", duration=2) {
+    if (!audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gainNode = audioCtx.createGain();
+    
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    
+    gainNode.gain.setValueAtTime(0.05, audioCtx.currentTime); // Volumen bajo
+    gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    
+    osc.connect(gainNode);
+    gainNode.connect(audioCtx.destination);
+    
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  }
+
+  // Melodía aleatoria pentatónica (suena bien siempre)
+  function playAmbientMusic() {
+    const notes = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25]; // Escala C Mayor (suave)
+    
+    setInterval(() => {
+      if (document.hidden) return; // No sonar si cambia de pestaña
+      const note = notes[Math.floor(Math.random() * notes.length)];
+      // Jugar con octavas para variedad
+      const octave = Math.random() > 0.5 ? 1 : 0.5; 
+      playNote(note * octave, "sine", 4);
+    }, 2500); // Nota cada 2.5 segundos
+  }
+
+
+  // -- LÓGICA DE TEXTO --
+  const mensajes = [
+    "Hola, mi amor. ❤️<br>Si estás leyendo esto, seguro ha sido un día largo.<br>Respira hondo... suelta el aire despacito.",
+    
+    "No te escribo para pedirte nada.<br>Solo quería recordarte que estoy súper orgulloso de ti.<br>Te veo esforzándote tanto en el hospital...",
+    
+    "Sé que a veces el cansancio gana, y que extrañas tu cama (y a mí 🙊).<br>Pero lo que estás haciendo vale la pena.<br>Eres increíble, mi OB.",
+    
+    "Prometo tenerte mucha paciencia.<br>Prometo esperarte.<br>Y prometo darte el abrazo más grande del mundo cuando te vea.",
+    
+    "Ya falta menos para descansar.<br>Cierra los ojos 5 segundos, imagina que te doy un beso en la frente...<br>Y sigue brillando. ✨<br><br>Te amo, Tamara."
+  ];
+
+  let currentIdx = 0;
+  const textDisplay = document.getElementById('text-display');
+
+  function showText() {
+    // Efecto Fade
+    textDisplay.classList.remove('fade-text');
+    void textDisplay.offsetWidth; // Trigger reflow
+    textDisplay.innerHTML = mensajes[currentIdx];
+    textDisplay.classList.add('fade-text');
+    
+    // Tocar notita suave al cambiar texto
+    if(audioCtx) playNote(392.00, "sine", 1.5); // Nota G4 suave
+  }
+
+  function nextPart() {
+    if (currentIdx < mensajes.length - 1) {
+      currentIdx++;
+      showText();
+      if (currentIdx === mensajes.length - 1) {
+        document.getElementById('btn-next').style.display = 'none';
+      }
+    }
+  }
+
+  function prevPart() {
+    if (currentIdx > 0) {
+      currentIdx--;
+      showText();
+      document.getElementById('btn-next').style.display = 'inline-block';
+    }
+  }
+
+  // -- INICIO DE TODO --
+  function comenzarExperiencia() {
+    initAudio();
+    playAmbientMusic(); // Arranca la música generativa
+    
+    document.getElementById('start-screen').style.opacity = 0;
+    setTimeout(() => {
+      document.getElementById('start-screen').style.display = 'none';
+      document.getElementById('main-content').style.opacity = 1;
+      showText();
+    }, 1000);
+  }
+
+</script>
+
+</body>
+</html>
